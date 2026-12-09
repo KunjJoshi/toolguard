@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/KunjJoshi/toolguard/internal/adapters/claudecode"
-	"github.com/KunjJoshi/toolguard/internal/detect"
 	"github.com/KunjJoshi/toolguard/internal/event"
 )
 
@@ -51,36 +50,6 @@ func openInput(name string, stdin io.Reader) (io.ReadCloser, error) {
 	return os.Open(name)
 }
 
-// detection is one match plus where in the event it was found.
-type detection struct {
-	location string
-	match    detect.Match
-}
-
-// scanEvent runs the card detector over every argument and result field.
-// In Phase 1 this is replaced by the rule engine.
-func scanEvent(ev event.Event) []detection {
-	found := scanFields("args", ev.ArgFields)
-	return append(found, scanFields("result", ev.ResultFields)...)
-}
-
-func scanFields(prefix string, fields []event.Field) []detection {
-	found := make([]detection, 0)
-	for _, f := range fields {
-		for _, m := range detect.FindCards(f.Value) {
-			found = append(found, detection{location: fieldLocation(prefix, f.Path), match: m})
-		}
-	}
-	return found
-}
-
-func fieldLocation(prefix, path string) string {
-	if path == "" {
-		return prefix
-	}
-	return prefix + "." + path
-}
-
 func printReport(w io.Writer, ev event.Event, found []detection) error {
 	lines := []string{
 		fmt.Sprintf("Event:      %s %s", ev.Direction, toolLabel(ev)),
@@ -91,10 +60,14 @@ func printReport(w io.Writer, ev event.Event, found []detection) error {
 	} else {
 		lines = append(lines, fmt.Sprintf("Detections: %d", len(found)))
 		for _, d := range found {
-			lines = append(lines, fmt.Sprintf("  %s  %s", d.location, d.match))
+			lines = append(lines, fmt.Sprintf("Line %s: Match %s (...%s...)", d.location, d.match, contextLine(d)))
 		}
 	}
 	return writeLines(w, lines)
+}
+
+func contextLine(d detection) string {
+	return d.contextBefore + d.match.Masked + d.contextAfter
 }
 
 func writeLines(w io.Writer, lines []string) error {

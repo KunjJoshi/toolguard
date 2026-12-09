@@ -39,7 +39,8 @@ var evalCases = []evalCase{
 			"Event:      request mail/send_email",
 			"Session:    test-session-001",
 			"Detections: 1",
-			"args.body  credit_card/visa 4111********1111 [22:41]",
+			"Line args.body: Match credit_card/visa 4111********1111 [22:41]",
+			"(...e my card 4111********1111 for the o...)",
 		},
 		mustSkip: []string{"4111 1111 1111 1111"},
 	},
@@ -59,7 +60,8 @@ var evalCases = []evalCase{
 		want: []string{
 			"Event:      response crm/get_customer",
 			"Detections: 1",
-			"result.content[0].text  credit_card/mastercard 5555********4444 [24:43]",
+			"Line result.content[0].text: Match credit_card/mastercard 5555********4444 [24:43]",
+			"(... on file: 5555********4444...)",
 		},
 		mustSkip: []string{"5555-5555-5555-4444"},
 	},
@@ -94,7 +96,7 @@ func TestEvalFromStdin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "args.command  credit_card/visa 4111********1111 [5:21]") {
+	if !strings.Contains(out, "Line args.command: Match credit_card/visa 4111********1111 [5:21]") {
 		t.Errorf("unexpected output:\n%s", out)
 	}
 }

@@ -28,9 +28,9 @@ type CardOptions struct {
 	ScanInsideLongRuns bool
 }
 
-type span struct {
-	start int
-	end   int
+type Span struct {
+	Start int
+	End   int
 }
 
 // FindCards returns every Luhn-valid credit card number in text with the
@@ -61,7 +61,7 @@ func cardsInCandidate(text string, locStart, locEnd int, opts CardOptions) []Mat
 	return cards
 }
 
-func windowCards(text string, groups []span, existing []Match) []Match {
+func windowCards(text string, groups []Span, existing []Match) []Match {
 
 	cards := make([]Match, 0)
 	for _, g := range groups {
@@ -74,9 +74,9 @@ func windowCards(text string, groups []span, existing []Match) []Match {
 	return cards
 }
 
-func overlapsAny(g span, existing []Match) bool {
-	g_start := g.start
-	g_end := g.end
+func overlapsAny(g Span, existing []Match) bool {
+	g_start := g.Start
+	g_end := g.End
 	for _, m := range existing {
 		m_start := m.Start
 		m_end := m.End
@@ -90,7 +90,7 @@ func overlapsAny(g span, existing []Match) bool {
 	return false
 }
 
-func windowCardsInGroup(text string, g span) []Match {
+func windowCardsInGroup(text string, g Span) []Match {
 	offsets := digitOffsets(text, g)
 	count := len(offsets) - 1
 	cards := make([]Match, 0)
@@ -115,7 +115,7 @@ func longestWindowAt(text string, offsets []int, pos int) (Match, int, bool) {
 			continue
 		}
 
-		s := span{start: offsets[pos], end: offsets[pos+length]}
+		s := Span{Start: offsets[pos], End: offsets[pos+length]}
 		if m, ok := cardAt(text, s); ok {
 			return m, length, true
 		}
@@ -124,28 +124,28 @@ func longestWindowAt(text string, offsets []int, pos int) (Match, int, bool) {
 	return Match{}, 0, false
 }
 
-func digitOffsets(text string, g span) []int {
-	offsets := make([]int, 0, g.end-g.start+1)
-	for i := g.start; i < g.end; {
+func digitOffsets(text string, g Span) []int {
+	offsets := make([]int, 0, g.End-g.Start+1)
+	for i := g.Start; i < g.End; {
 		offsets = append(offsets, i)
-		_, size := utf8.DecodeRuneInString(text[i:g.end])
+		_, size := utf8.DecodeRuneInString(text[i:g.End])
 		i += size
 	}
 
-	return append(offsets, g.end)
+	return append(offsets, g.End)
 }
 
-func digitGroups(text string, start, end int) []span {
+func digitGroups(text string, start, end int) []Span {
 	testText := text[start:end]
 	locs := digitRun.FindAllStringIndex(testText, -1)
-	groups := make([]span, 0, len(locs))
+	groups := make([]Span, 0, len(locs))
 	for _, l := range locs {
-		groups = append(groups, span{start: start + l[0], end: start + l[1]})
+		groups = append(groups, Span{Start: start + l[0], End: start + l[1]})
 	}
 	return groups
 }
 
-func cardsInGroups(groups []span, text string) []Match {
+func cardsInGroups(groups []Span, text string) []Match {
 	cards := make([]Match, 0)
 	i := 0
 	for i < len(groups) {
@@ -161,8 +161,8 @@ func cardsInGroups(groups []span, text string) []Match {
 	return cards
 }
 
-func cardAt(text string, s span) (Match, bool) {
-	digits := NormalizeDigits(text[s.start:s.end])
+func cardAt(text string, s Span) (Match, bool) {
+	digits := NormalizeDigits(text[s.Start:s.End])
 
 	brand, ok := validators.IsPlausibleCard(digits)
 	if !ok {
@@ -176,15 +176,15 @@ func cardAt(text string, s span) (Match, bool) {
 	return Match{
 		Detector: CardDetectorName,
 		Subtype:  string(brand),
-		Start:    s.start,
-		End:      s.end,
+		Start:    s.Start,
+		End:      s.End,
 		Masked:   MaskFirst4Last4(digits),
 	}, true
 }
 
-func longestCardFrom(text string, groups []span, first int) (Match, int, bool) {
+func longestCardFrom(text string, groups []Span, first int) (Match, int, bool) {
 	for last := len(groups) - 1; last >= first; last-- {
-		s := span{start: groups[first].start, end: groups[last].end}
+		s := Span{Start: groups[first].Start, End: groups[last].End}
 		if m, ok := cardAt(text, s); ok {
 			return m, last + 1, true
 		}
