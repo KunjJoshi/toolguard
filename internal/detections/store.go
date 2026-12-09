@@ -10,10 +10,12 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/KunjJoshi/toolguard/internal/paths"
 )
 
 const (
-	HomeEnv         = "TOOLGUARD_HOME"
+	HomeEnv         = paths.HomeEnv
 	dirName         = "detections"
 	fileExt         = ".jsonl"
 	unknown_session = "unknown-session"
@@ -39,16 +41,7 @@ func NewStore(dir string) Store {
 }
 
 func DefaultDirectory() (string, error) {
-	home := os.Getenv(HomeEnv)
-	if home == "" {
-		userHome, err := os.UserHomeDir()
-		if err != nil {
-			return "", fmt.Errorf("find home folder: %w", err)
-		}
-		home = filepath.Join(userHome, ".toolguard")
-	}
-
-	return filepath.Join(home, dirName), nil
+	return paths.DetectionsDir()
 }
 
 func (s Store) Dir() string {
